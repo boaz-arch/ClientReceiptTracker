@@ -19,6 +19,11 @@ object AccountPurge {
                     removed++
                 }
             }
+            // Receipts are private to the person, so they always go (company and personal alike).
+            store.idsCreatedBy(Store.Kind.RECEIPTS, request.tenantId, request.userId).forEach { receiptId ->
+                files.deleteReceipt(request.tenantId, receiptId)
+                store.tombstone(Store.Kind.RECEIPTS, request.tenantId, receiptId)
+            }
             // The person leaves the company and their sign-in account is deleted.
             team?.deleteMember(request.tenantId, request.userId)
             accounts?.deleteUser(request.userId)

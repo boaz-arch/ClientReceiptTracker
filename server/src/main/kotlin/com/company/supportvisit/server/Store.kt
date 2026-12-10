@@ -41,7 +41,8 @@ class Store(dbFile: File) {
         }
     }
 
-    enum class Kind(val table: String) { VISITS("visits"), CLIENTS("clients"), TASKS("tasks") }
+    /** Receipts are private: only the person who added them ever receives them. */
+    enum class Kind(val table: String) { VISITS("visits"), CLIENTS("clients"), TASKS("tasks"), RECEIPTS("receipts") }
 
     private val connection: Connection
 
@@ -130,7 +131,7 @@ class Store(dbFile: File) {
      */
     private fun visibilityClause(kind: Kind, onlyFor: String?): String = when {
         onlyFor == null || kind == Kind.CLIENTS -> ""
-        kind == Kind.VISITS -> "AND created_by = ? "
+        kind == Kind.VISITS || kind == Kind.RECEIPTS -> "AND created_by = ? "
         else -> "AND (created_by = ? OR json_extract(data, '$.assigneeId') = ?) "
     }
 
@@ -236,6 +237,15 @@ class Store(dbFile: File) {
      * Ids of the visits a user created, by the immutable creator id the server recorded when each
      * visit was first stored (never by editable fields such as technicianEmail).
      */
+    @Synchronized
+    fun idsCreatedBy(kind: Kind, tenantId: String, userId: String): List<String> =
+        connection.prepareStatement(
+            "SELECT id FROM ${kind.table} WHERE tenant_id = ? AND updated_by != ? AND created_by = ?"
+        ).use { ps ->
+            ps.setString(1, tenantId); ps.setString(2, SYSTEM_DELETION); ps.setString(3, userId)
+            ps.executeQuery().use { rs -> buildList { while (rs.next()) add(rs.getString(1)) } }
+        }
+
     @Synchronized
     fun visitIdsCreatedBy(tenantId: String, userId: String): List<String> =
         connection.prepareStatement(
