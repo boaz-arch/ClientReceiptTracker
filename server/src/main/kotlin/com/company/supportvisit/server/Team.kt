@@ -327,6 +327,9 @@ class TeamStore(dbFile: File) {
 
     // region Company profile
 
+    /** Company setting kept out of [companyFields]: changed only through its own admin endpoint. */
+    private val REQUIRE_TWO_STEP = "requireTwoStep"
+
     /** Fields an admin may set. Anything else in the request is ignored. */
     private val companyFields = listOf(
         "name", "address", "companyNumber", "phone", "email", "website",
@@ -353,6 +356,22 @@ class TeamStore(dbFile: File) {
         }
         return current.put("updatedAt", now)
     }
+
+    /** Whether every member must use 2-step verification (set only through [setRequireTwoStep]). */
+    @Synchronized
+    fun requiresTwoStep(tenantId: String): Boolean = company(tenantId).optBoolean(REQUIRE_TWO_STEP, false)
+
+    @Synchronized
+    fun setRequireTwoStep(tenantId: String, required: Boolean, now: Long = System.currentTimeMillis()) {
+        val current = company(tenantId).apply { remove("updatedAt") }.put(REQUIRE_TWO_STEP, required)
+        connection.prepareStatement("INSERT OR REPLACE INTO company (tenant_id, data, updated_at) VALUES (?, ?, ?)").use { ps ->
+            ps.setString(1, tenantId); ps.setString(2, current.toString()); ps.setLong(3, now); ps.executeUpdate()
+        }
+    }
+
+    /** Whether [userId] is an active member of [tenantId]. */
+    @Synchronized
+    fun isActiveMember(tenantId: String, userId: String): Boolean = members(tenantId).any { it.userId == userId }
 
     // endregion
 

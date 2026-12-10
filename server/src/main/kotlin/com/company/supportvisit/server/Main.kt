@@ -85,6 +85,8 @@ fun Application.module(config: Config, mailer: Mailer) {
     // Per client address: sign-in emails and code checks (on top of the per-email limits).
     val startLimiter = WindowLimiter(max = 20, windowMs = 3_600_000)
     val verifyLimiter = WindowLimiter(max = 40, windowMs = 3_600_000)
+    // Per person: authenticator codes typed in while signed in (turning it off, new recovery codes).
+    val twoStepLimiter = WindowLimiter(max = 10, windowMs = 900_000)
     // Whole server: a hard cap on sign-in emails per hour (far above a small business's real use),
     // so the code email can't be turned into a mail relay; it warns well before refusing.
     val globalStartWarn = WindowLimiter(max = 150, windowMs = 3_600_000)
@@ -112,6 +114,12 @@ fun Application.module(config: Config, mailer: Mailer) {
         }
         exception<NoCompanyException> { call, e ->
             call.respondJson(HttpStatusCode.Conflict, JSONObject().put("error", "no_company").put("invites", JSONArray(e.invites)))
+        }
+        exception<TwoStepSetupRequiredException> { call, _ ->
+            call.respondJson(HttpStatusCode(428, "Precondition Required"), JSONObject().put("error", "two_step_setup_required"))
+        }
+        exception<InvalidTwoStepCodeException> { call, _ ->
+            call.respondJson(HttpStatusCode.BadRequest, JSONObject().put("error", "invalid_code"))
         }
         exception<ForbiddenException> { call, e ->
             call.respondJson(HttpStatusCode.Forbidden, JSONObject().put("error", e.message))
@@ -144,14 +152,30 @@ fun Application.module(config: Config, mailer: Mailer) {
     /** The signed-in person (no company needed). */
     fun ApplicationCall.user(): UserAccount = accounts.authenticate(bearer())
 
-    /** The signed-in person as a member of their company. */
-    fun ApplicationCall.member(): Pair<Caller, Member> {
+    /**
+     * The signed-in person as a member of their company. When the company requires 2-step
+     * verification and this person hasn't set it up, only the calls that let them set it up (or
+     * see where they stand) are allowed: everything else answers 428.
+     */
+    fun ApplicationCall.member(allowWithoutTwoStep: Boolean = false): Pair<Caller, Member> {
         val u = user()
         val m = team.resolve(u)
+        if (!allowWithoutTwoStep && team.requiresTwoStep(m.tenantId) && !accounts.twoStep.isEnabled(u.userId)) {
+            throw TwoStepSetupRequiredException()
+        }
         return Caller(m.tenantId, u.userId, u.email, u.name) to m
     }
 
-    fun ApplicationCall.caller(): Caller = member().first
+    fun ApplicationCall.caller(allowWithoutTwoStep: Boolean = false): Caller = member(allowWithoutTwoStep).first
+
+    /** Codes typed in while signed in: limited per person, on top of the per-address limits. */
+    fun ApplicationCall.checkTwoStepLimit(userId: String) {
+        twoStepLimiter.check("u:$userId")
+        verifyLimiter.check(clientKey())
+    }
+
+    fun signedIn(token: String, user: UserAccount): JSONObject =
+        JSONObject().put("token", token).put("userId", user.userId).put("email", user.email)
 
     fun planOf(tenantId: String): String =
         if (team.hasProGrant(tenantId) || tenantId in config.proTenants) "PRO" else "FREE"
@@ -222,10 +246,26 @@ fun Application.module(config: Config, mailer: Mailer) {
             post("/auth/verify") {
                 verifyLimiter.check(call.clientKey())
                 val body = JSONObject(call.receiveText())
-                val (token, user) = accounts.verifyLogin(body.optString("email"), body.optString("code"),
+                val user = accounts.checkLoginCode(body.optString("email"), body.optString("code"),
                     existingUserId = team::legacyUserIdForEmail)
+                if (accounts.twoStep.isEnabled(user.userId)) {
+                    // Second step: a code from the authenticator app (POST /auth/two-step).
+                    val challenge = accounts.twoStep.createChallenge(user.userId)
+                    return@post call.respondJson(
+                        HttpStatusCode.OK,
+                        JSONObject().put("twoStepRequired", true).put("challenge", challenge).put("email", user.email)
+                    )
+                }
                 log.info("Signed in")
-                call.respondJson(HttpStatusCode.OK, JSONObject().put("token", token).put("userId", user.userId).put("email", user.email))
+                call.respondJson(HttpStatusCode.OK, signedIn(accounts.createSession(user.userId), user))
+            }
+            post("/auth/two-step") {
+                verifyLimiter.check(call.clientKey())
+                val body = JSONObject(call.receiveText())
+                val userId = accounts.twoStep.completeChallenge(body.optString("challenge"), body.optString("code"))
+                val user = accounts.user(userId) ?: throw AuthException("invalid_session")
+                log.info("Signed in with 2-step verification")
+                call.respondJson(HttpStatusCode.OK, signedIn(accounts.createSession(user.userId), user))
             }
             post("/auth/logout") {
                 accounts.logout(call.bearer())
@@ -233,13 +273,65 @@ fun Application.module(config: Config, mailer: Mailer) {
             }
 
             get("/me") {
-                val (c, m) = call.member()
+                val (c, m) = call.member(allowWithoutTwoStep = true)
                 call.respondJson(
                     HttpStatusCode.OK,
                     JSONObject().put("tenantId", c.tenantId).put("userId", c.userId).put("email", c.email)
                         .put("name", c.name).put("role", m.role.name)
                         .put("plan", planOf(c.tenantId)).put("memberCount", team.memberCount(c.tenantId))
+                        .put("twoStep", accounts.twoStep.isEnabled(c.userId))
+                        .put("twoStepRequired", team.requiresTwoStep(c.tenantId))
                 )
+            }
+
+            // 2-step verification for the signed-in person (works before joining a company too).
+            route("/me/two-step") {
+                get {
+                    val u = call.user()
+                    val required = runCatching { team.requiresTwoStep(team.resolve(u).tenantId) }.getOrDefault(false)
+                    call.respondJson(
+                        HttpStatusCode.OK,
+                        JSONObject().put("enabled", accounts.twoStep.isEnabled(u.userId))
+                            .put("recoveryCodesLeft", accounts.twoStep.recoveryCodesLeft(u.userId))
+                            .put("requiredByCompany", required)
+                    )
+                }
+                // A new secret for the authenticator app; not active until /enable confirms a code.
+                post("/setup") {
+                    val u = call.user()
+                    if (accounts.twoStep.isEnabled(u.userId)) {
+                        return@post call.respondJson(HttpStatusCode.Conflict, JSONObject().put("error", "already_enabled"))
+                    }
+                    val secret = accounts.twoStep.startSetup(u.userId)
+                    call.respondJson(
+                        HttpStatusCode.OK,
+                        JSONObject().put("secret", Base32.encode(secret)).put("uri", Totp.uri(config.appName, u.email, secret))
+                    )
+                }
+                post("/enable") {
+                    val u = call.user()
+                    call.checkTwoStepLimit(u.userId)
+                    val codes = accounts.twoStep.enable(u.userId, JSONObject(call.receiveText()).optString("code"))
+                    // Other phones signed in with only the emailed code have to sign in again.
+                    accounts.revokeOthers(u.userId, call.bearer())
+                    log.info("2-step verification turned on")
+                    call.respondJson(HttpStatusCode.OK, JSONObject().put("enabled", true).put("recoveryCodes", JSONArray(codes)))
+                }
+                post("/disable") {
+                    val u = call.user()
+                    val required = runCatching { team.requiresTwoStep(team.resolve(u).tenantId) }.getOrDefault(false)
+                    if (required) return@post call.forbidden("required_by_company")
+                    call.checkTwoStepLimit(u.userId)
+                    accounts.twoStep.disable(u.userId, JSONObject(call.receiveText()).optString("code"))
+                    log.info("2-step verification turned off")
+                    call.respondJson(HttpStatusCode.OK, JSONObject().put("enabled", false))
+                }
+                post("/recovery-codes") {
+                    val u = call.user()
+                    call.checkTwoStepLimit(u.userId)
+                    val codes = accounts.twoStep.regenerateRecoveryCodes(u.userId, JSONObject(call.receiveText()).optString("code"))
+                    call.respondJson(HttpStatusCode.OK, JSONObject().put("recoveryCodes", JSONArray(codes)))
+                }
             }
             put("/me/name") {
                 val u = call.user()
@@ -271,7 +363,18 @@ fun Application.module(config: Config, mailer: Mailer) {
             get("/members") {
                 val (c, m) = call.member()
                 val list = if (m.role.canSeeEverything) team.members(c.tenantId) else listOf(m)
-                call.respondJson(HttpStatusCode.OK, JSONObject().put("items", JSONArray(list.map { it.toJson() })))
+                val items = list.map { it.toJson().put("twoStep", accounts.twoStep.isEnabled(it.userId)) }
+                call.respondJson(HttpStatusCode.OK, JSONObject().put("items", JSONArray(items)))
+            }
+            // Admin: someone lost their phone and their recovery codes. They set it up again.
+            delete("/members/{userId}/two-step") {
+                val (c, m) = call.member()
+                if (!m.role.canManageCompany) return@delete call.forbidden("admins_only")
+                val target = call.parameters["userId"].orEmpty()
+                if (!team.isActiveMember(c.tenantId, target)) return@delete call.notFound()
+                accounts.twoStep.remove(target)
+                log.info("2-step verification reset by an admin")
+                call.respondJson(HttpStatusCode.OK, JSONObject().put("reset", true))
             }
             put("/members/{userId}/role") {
                 val (c, m) = call.member()
@@ -335,13 +438,26 @@ fun Application.module(config: Config, mailer: Mailer) {
 
             // Company profile: branding and email template, shared with every member.
             get("/company") {
-                val (c, _) = call.member()
+                val (c, _) = call.member(allowWithoutTwoStep = true)
                 call.respondJson(HttpStatusCode.OK, team.company(c.tenantId))
             }
             put("/company") {
                 val (c, m) = call.member()
                 if (!m.role.canManageCompany) return@put call.forbidden("admins_only")
                 call.respondJson(HttpStatusCode.OK, team.updateCompany(c.tenantId, JSONObject(call.receiveText())))
+            }
+            // Admin: require 2-step verification for everyone in the company.
+            put("/company/two-step") {
+                val (c, m) = call.member()
+                if (!m.role.canManageCompany) return@put call.forbidden("admins_only")
+                val required = JSONObject(call.receiveText()).optBoolean("required", false)
+                // The admin goes first, so they can't lock themselves out.
+                if (required && !accounts.twoStep.isEnabled(c.userId)) {
+                    return@put call.respondJson(HttpStatusCode.Conflict, JSONObject().put("error", "enable_two_step_first"))
+                }
+                team.setRequireTwoStep(c.tenantId, required)
+                log.info("Company 2-step requirement set to {}", required)
+                call.respondJson(HttpStatusCode.OK, JSONObject().put("required", required))
             }
             put("/company/logo") {
                 val (c, m) = call.member()
@@ -351,18 +467,18 @@ fun Application.module(config: Config, mailer: Mailer) {
                 call.respondJson(HttpStatusCode.OK, JSONObject().put("hasLogo", true))
             }
             get("/company/logo") {
-                val (c, _) = call.member()
+                val (c, _) = call.member(allowWithoutTwoStep = true)
                 call.respondStoredFile(files.companyLogo(c.tenantId))
             }
 
             // Crash reports and anonymous usage counters (the app has an opt-out).
             post("/crashes") {
-                val (c, _) = call.member()
+                val (c, _) = call.member(allowWithoutTwoStep = true)
                 team.addCrash(c.tenantId, JSONObject(call.receiveText()))
                 call.respondJson(HttpStatusCode.OK, JSONObject().put("ok", true))
             }
             post("/events") {
-                val (c, _) = call.member()
+                val (c, _) = call.member(allowWithoutTwoStep = true)
                 val body = JSONObject(call.receiveText())
                 val names = body.optJSONArray("events")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
                 team.addEvents(c.tenantId, LocalDate.now(ZoneOffset.UTC).toString(), names.take(500))
@@ -372,7 +488,7 @@ fun Application.module(config: Config, mailer: Mailer) {
             // Account deletion: scheduled now, purged after the grace period, cancellable until then.
             route("/me/deletion") {
                 get {
-                    val c = call.caller()
+                    val c = call.caller(allowWithoutTwoStep = true)
                     val r = store.deletionRequest(c.tenantId, c.userId)
                     call.respondJson(
                         HttpStatusCode.OK,
@@ -382,7 +498,7 @@ fun Application.module(config: Config, mailer: Mailer) {
                     )
                 }
                 post {
-                    val c = call.caller()
+                    val c = call.caller(allowWithoutTwoStep = true)
                     val body = call.receiveText().let { if (it.isBlank()) JSONObject() else JSONObject(it) }
                     val now = System.currentTimeMillis()
                     val request = Store.DeletionRequest(
@@ -398,7 +514,7 @@ fun Application.module(config: Config, mailer: Mailer) {
                     call.respondJson(HttpStatusCode.OK, JSONObject().put("pending", true).put("purgeAt", request.purgeAt))
                 }
                 delete {
-                    val c = call.caller()
+                    val c = call.caller(allowWithoutTwoStep = true)
                     val cancelled = store.cancelDeletion(c.tenantId, c.userId)
                     call.respondJson(HttpStatusCode.OK, JSONObject().put("cancelled", cancelled))
                 }

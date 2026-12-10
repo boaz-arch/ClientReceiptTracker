@@ -50,6 +50,9 @@ class AccountStore(
     private val key = SecretKeySpec(secret.toByteArray(), "HmacSHA256")
     private val connection: Connection
 
+    /** Authenticator-app codes after the emailed code (same database and lock). */
+    val twoStep: TwoStepStore by lazy { TwoStepStore(connection, this, secret, random) }
+
     init {
         dbFile.parentFile?.mkdirs()
         connection = DriverManager.getConnection("jdbc:sqlite:${dbFile.absolutePath}")
@@ -108,6 +111,7 @@ class AccountStore(
     /**
      * Checks the code. On success the code is used up and a session token is returned with the
      * account; [existingUserId] lets a person who used the server before keep their user id.
+     * Doesn't know about 2-step verification: the API uses [checkLoginCode] and [createSession].
      */
     @Synchronized
     fun verifyLogin(
@@ -116,8 +120,20 @@ class AccountStore(
         now: Long = System.currentTimeMillis(),
         existingUserId: (String) -> String? = { null }
     ): Pair<String, UserAccount> {
+        val user = checkLoginCode(email, code, now, existingUserId)
+        return newSession(user.userId, now) to user
+    }
+
+    /** Checks the emailed code (used up on success) and returns the account, without a session yet. */
+    @Synchronized
+    fun checkLoginCode(
+        email: String,
+        code: String,
+        now: Long = System.currentTimeMillis(),
+        existingUserId: (String) -> String? = { null }
+    ): UserAccount {
         val e = normalizeEmail(email)
-        if (reviewLogin != null && e == reviewLogin.email) return verifyReviewLogin(e, code, now, existingUserId)
+        if (reviewLogin != null && e == reviewLogin.email) return checkReviewLogin(e, code, now, existingUserId)
         val row = connection.prepareStatement("SELECT code_hash, expires_at, attempts FROM login_codes WHERE email = ?").use { ps ->
             ps.setString(1, e)
             ps.executeQuery().use { rs -> if (rs.next()) Triple(rs.getString(1), rs.getLong(2), rs.getInt(3)) else null }
@@ -135,24 +151,26 @@ class AccountStore(
         connection.prepareStatement("UPDATE login_codes SET expires_at = 0 WHERE email = ?").use { ps ->
             ps.setString(1, e); ps.executeUpdate()
         }
-        val user = userByEmail(e) ?: createUser(e, existingUserId(e), now)
-        return newSession(user.userId, now) to user
+        return userByEmail(e) ?: createUser(e, existingUserId(e), now)
     }
 
-    private fun verifyReviewLogin(
+    /** A new session for someone who passed every sign-in step. */
+    @Synchronized
+    fun createSession(userId: String, now: Long = System.currentTimeMillis()): String = newSession(userId, now)
+
+    private fun checkReviewLogin(
         e: String,
         code: String,
         now: Long,
         existingUserId: (String) -> String?
-    ): Pair<String, UserAccount> {
+    ): UserAccount {
         val review = reviewLogin!!
         if (reviewFailures >= ReviewLogin.MAX_FAILURES) throw AuthException("code_expired")
         if (!MessageDigest.isEqual(review.code.toByteArray(), code.trim().toByteArray())) {
             reviewFailures++
             throw AuthException("invalid_code")
         }
-        val user = userByEmail(e) ?: createUser(e, existingUserId(e), now)
-        return newSession(user.userId, now) to user
+        return userByEmail(e) ?: createUser(e, existingUserId(e), now)
     }
 
     @Synchronized
@@ -185,6 +203,14 @@ class AccountStore(
         }
     }
 
+    /** Signs the person out on every other phone (e.g. after turning on 2-step verification). */
+    @Synchronized
+    fun revokeOthers(userId: String, keepToken: String) {
+        connection.prepareStatement("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?").use { ps ->
+            ps.setString(1, userId); ps.setString(2, hmac("session:$keepToken")); ps.executeUpdate()
+        }
+    }
+
     /** Signs the person out on every phone. */
     @Synchronized
     fun revokeAll(userId: String) {
@@ -202,6 +228,7 @@ class AccountStore(
     @Synchronized
     fun deleteUser(userId: String) {
         revokeAll(userId)
+        twoStep.remove(userId)
         val email = user(userId)?.email
         connection.prepareStatement("DELETE FROM users WHERE user_id = ?").use { ps -> ps.setString(1, userId); ps.executeUpdate() }
         if (email != null) connection.prepareStatement("DELETE FROM login_codes WHERE email = ?").use { ps -> ps.setString(1, email); ps.executeUpdate() }
