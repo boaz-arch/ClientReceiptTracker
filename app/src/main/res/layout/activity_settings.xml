@@ -145,6 +145,14 @@
             style="@style/SettingsSectionHeader"
             android:text="@string/security_settings" />
 
+        <Button
+            android:id="@+id/btnTwoStep"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/two_step_title" />
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switchAppLock"
             android:layout_width="match_parent"

@@ -168,12 +168,6 @@ fun Application.module(config: Config, mailer: Mailer) {
 
     fun ApplicationCall.caller(allowWithoutTwoStep: Boolean = false): Caller = member(allowWithoutTwoStep).first
 
-    /** Codes typed in while signed in: limited per person, on top of the per-address limits. */
-    fun ApplicationCall.checkTwoStepLimit(userId: String) {
-        twoStepLimiter.check("u:$userId")
-        verifyLimiter.check(clientKey())
-    }
-
     fun signedIn(token: String, user: UserAccount): JSONObject =
         JSONObject().put("token", token).put("userId", user.userId).put("email", user.email)
 
@@ -190,6 +184,12 @@ fun Application.module(config: Config, mailer: Mailer) {
         val remote = request.local.remoteAddress
         if (!isTrustedProxy(remote, config.trustedProxies)) return remote
         return request.headers["X-Forwarded-For"]?.substringAfterLast(',')?.trim()?.takeIf { it.isNotEmpty() } ?: remote
+    }
+
+    /** Codes typed in while signed in: limited per person, on top of the per-address limits. */
+    fun ApplicationCall.checkTwoStepLimit(userId: String) {
+        twoStepLimiter.check("u:$userId")
+        verifyLimiter.check(clientKey())
     }
 
     /** Whether the signed-in member may read a visit's files: its creator, or a manager/admin. */

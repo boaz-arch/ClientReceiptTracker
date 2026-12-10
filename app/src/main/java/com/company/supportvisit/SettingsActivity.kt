@@ -78,6 +78,13 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.app_version, packageManager.getPackageInfo(packageName, 0).versionName)
         }.getOrDefault("")
 
+        binding.btnTwoStep.setOnClickListener {
+            if (AuthSession.isSignedIn) {
+                startActivity(TwoStepActivity.intent(this, required = TeamSession.twoStepSetupNeeded(this)))
+            } else {
+                signIn()
+            }
+        }
         binding.switchAppLock.isChecked = AppLock.isEnabled(this)
         binding.switchAppLock.setOnCheckedChangeListener { view, checked ->
             if (checked == AppLock.isEnabled(this)) return@setOnCheckedChangeListener

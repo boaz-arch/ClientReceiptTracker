@@ -79,6 +79,8 @@ object TeamSession {
     private const val KEY_USER_ID = "user_id"
     private const val KEY_MEMBERS = "member_count"
     private const val KEY_COMPANY = "company"
+    private const val KEY_TWO_STEP = "two_step"
+    private const val KEY_TWO_STEP_REQUIRED = "two_step_required"
 
     private val _role = MutableStateFlow(Role.TECHNICIAN)
     val role: StateFlow<Role> = _role.asStateFlow()
@@ -120,6 +122,20 @@ object TeamSession {
 
     internal fun logoTarget(context: Context) = File(File(context.filesDir, "company"), "logo")
 
+    /** This person has 2-step verification on (as of the last refresh). */
+    fun twoStepEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_TWO_STEP, false)
+
+    /** The company requires 2-step verification for everyone. */
+    fun twoStepRequired(context: Context): Boolean = prefs(context).getBoolean(KEY_TWO_STEP_REQUIRED, false)
+
+    /** The company requires it and this person hasn't set it up: the server refuses most calls (428). */
+    fun twoStepSetupNeeded(context: Context): Boolean =
+        isTeamMember(context) && twoStepRequired(context) && !twoStepEnabled(context)
+
+    internal fun saveTwoStep(context: Context, enabled: Boolean, required: Boolean) {
+        prefs(context).edit { putBoolean(KEY_TWO_STEP, enabled); putBoolean(KEY_TWO_STEP_REQUIRED, required) }
+    }
+
     internal fun saveMe(context: Context, userId: String, role: String, plan: String, memberCount: Int) {
         prefs(context).edit {
             putString(KEY_USER_ID, userId); putString(KEY_ROLE, role); putString(KEY_PLAN, plan); putInt(KEY_MEMBERS, memberCount)
@@ -134,7 +150,10 @@ object TeamSession {
 
     /** Signed out: this phone is no longer part of the company. */
     fun clear(context: Context) {
-        prefs(context).edit { remove(KEY_USER_ID); remove(KEY_ROLE); remove(KEY_PLAN); remove(KEY_MEMBERS) }
+        prefs(context).edit {
+            remove(KEY_USER_ID); remove(KEY_ROLE); remove(KEY_PLAN); remove(KEY_MEMBERS)
+            remove(KEY_TWO_STEP); remove(KEY_TWO_STEP_REQUIRED)
+        }
         _role.value = role(context)
     }
 

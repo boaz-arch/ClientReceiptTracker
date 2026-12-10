@@ -114,6 +114,46 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Step 2b: 2-step verification (only for people who turned it on) -->
+        <LinearLayout
+            android:id="@+id/stepTwoStep"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/ClientField"
+                android:hint="@string/two_step_code_hint">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etTwoStepCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="oneTimeCode"
+                    android:imeOptions="actionDone"
+                    android:inputType="number"
+                    android:letterSpacing="0.3"
+                    android:maxLength="6"
+                    android:textSize="22sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <Button
+                android:id="@+id/btnTwoStepVerify"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="16dp"
+                android:text="@string/sign_in_verify" />
+
+            <Button
+                android:id="@+id/btnUseRecoveryCode"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/two_step_use_recovery_code" />
+        </LinearLayout>
+
         <!-- Step 3: join or create a company -->
         <LinearLayout
             android:id="@+id/stepCompany"

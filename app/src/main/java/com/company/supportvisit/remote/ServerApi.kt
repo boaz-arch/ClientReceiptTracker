@@ -20,8 +20,26 @@ data class ServerIdentity(
     val userId: String = "",
     val role: String = "TECHNICIAN",
     val plan: String = "FREE",
-    val memberCount: Int = 1
+    val memberCount: Int = 1,
+    /** This person has 2-step verification on. */
+    val twoStep: Boolean = false,
+    /** Their company requires 2-step verification for everyone. */
+    val twoStepRequired: Boolean = false
 )
+
+/** The result of the emailed-code step. */
+sealed class SignInStep {
+    data class SignedIn(val token: String, val email: String) : SignInStep()
+
+    /** 2-step verification is on: a code from the authenticator app is needed for [challenge]. */
+    data class TwoStepNeeded(val challenge: String, val email: String) : SignInStep()
+}
+
+/** Where the signed-in person stands with 2-step verification. */
+data class TwoStepStatus(val enabled: Boolean, val recoveryCodesLeft: Int, val requiredByCompany: Boolean)
+
+/** A new authenticator secret: [secret] to type in, [uri] for the QR code. */
+data class TwoStepSetup(val secret: String, val uri: String)
 
 /**
  * Client for the Support Visit server (see /server). [token] is the session token from email
@@ -40,7 +58,9 @@ class ServerApi(baseUrl: String, private val token: String) {
             userId = json.optString("userId"),
             role = json.optString("role", "TECHNICIAN"),
             plan = json.optString("plan", "FREE"),
-            memberCount = json.optInt("memberCount", 1)
+            memberCount = json.optInt("memberCount", 1),
+            twoStep = json.optBoolean("twoStep", false),
+            twoStepRequired = json.optBoolean("twoStepRequired", false)
         )
     }
 
@@ -50,10 +70,21 @@ class ServerApi(baseUrl: String, private val token: String) {
         send("POST", "$base/api/v1/auth/start", JSONObject().put("email", email).put("lang", language))
     }
 
-    /** Returns the session token and the (normalized) email. */
-    fun verifySignIn(email: String, code: String): Pair<String, String> {
+    /** Checks the emailed code: signed in, or a second step is needed. */
+    fun verifySignIn(email: String, code: String): SignInStep {
         val json = JSONObject(send("POST", "$base/api/v1/auth/verify", JSONObject().put("email", email).put("code", code)))
-        return json.getString("token") to json.optString("email", email)
+        val signedInAs = json.optString("email", email)
+        return if (json.optBoolean("twoStepRequired", false)) {
+            SignInStep.TwoStepNeeded(json.getString("challenge"), signedInAs)
+        } else {
+            SignInStep.SignedIn(json.getString("token"), signedInAs)
+        }
+    }
+
+    /** The second step: an authenticator or recovery code. Returns the session token and email. */
+    fun completeTwoStep(challenge: String, code: String): Pair<String, String> {
+        val json = JSONObject(send("POST", "$base/api/v1/auth/two-step", JSONObject().put("challenge", challenge).put("code", code)))
+        return json.getString("token") to json.optString("email")
     }
 
     fun signOut() {
@@ -82,6 +113,48 @@ class ServerApi(baseUrl: String, private val token: String) {
 
     fun setMyName(name: String) {
         send("PUT", "$base/api/v1/me/name", JSONObject().put("name", name))
+    }
+
+    // endregion
+
+    // region 2-step verification
+
+    fun twoStepStatus(): TwoStepStatus {
+        val json = getJson("$base/api/v1/me/two-step")
+        return TwoStepStatus(
+            enabled = json.optBoolean("enabled", false),
+            recoveryCodesLeft = json.optInt("recoveryCodesLeft", 0),
+            requiredByCompany = json.optBoolean("requiredByCompany", false)
+        )
+    }
+
+    fun startTwoStepSetup(): TwoStepSetup {
+        val json = JSONObject(send("POST", "$base/api/v1/me/two-step/setup", JSONObject()))
+        return TwoStepSetup(json.getString("secret"), json.getString("uri"))
+    }
+
+    /** Turns it on with a code from the app. Returns the recovery codes (shown once). */
+    fun enableTwoStep(code: String): List<String> =
+        strings(JSONObject(send("POST", "$base/api/v1/me/two-step/enable", JSONObject().put("code", code))), "recoveryCodes")
+
+    fun disableTwoStep(code: String) {
+        send("POST", "$base/api/v1/me/two-step/disable", JSONObject().put("code", code))
+    }
+
+    fun newRecoveryCodes(code: String): List<String> =
+        strings(JSONObject(send("POST", "$base/api/v1/me/two-step/recovery-codes", JSONObject().put("code", code))), "recoveryCodes")
+
+    /** Admin: require 2-step verification for everyone in the company. */
+    fun setCompanyRequiresTwoStep(required: Boolean) {
+        send("PUT", "$base/api/v1/company/two-step", JSONObject().put("required", required))
+    }
+
+    /** Admin: someone lost their phone; they set 2-step verification up again. */
+    fun resetMemberTwoStep(userId: String) = send("DELETE", "$base/api/v1/members/${seg(userId)}/two-step", null)
+
+    private fun strings(json: JSONObject, key: String): List<String> {
+        val a = json.optJSONArray(key) ?: return emptyList()
+        return (0 until a.length()).map { a.getString(it) }
     }
 
     // endregion

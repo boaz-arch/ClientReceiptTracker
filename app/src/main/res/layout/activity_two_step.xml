@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="40dp">
+
+        <ProgressBar
+            android:id="@+id/progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:indeterminate="true"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvRequiredBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@color/status_pending"
+            android:padding="12dp"
+            android:text="@string/two_step_required_banner"
+            android:textAlignment="viewStart"
+            android:textColor="@android:color/white"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textAlignment="viewStart"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvIntro"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/two_step_intro"
+            android:textAlignment="viewStart"
+            android:textColor="@color/text_secondary" />
+
+        <TextView
+            android:id="@+id/tvError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/two_step_load_failed"
+            android:textAlignment="viewStart"
+            android:visibility="gone" />
+
+        <!-- Off -->
+        <Button
+            android:id="@+id/btnTurnOn"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            android:text="@string/two_step_turn_on"
+            android:visibility="gone" />
+
+        <!-- Setting up -->
+        <LinearLayout
+            android:id="@+id/groupSetup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/SettingsSectionHeader"
+                android:text="@string/two_step_setup_step1" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/two_step_setup_step1_text"
+                android:textAlignment="viewStart" />
+
+            <Button
+                android:id="@+id/btnGetApp"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/two_step_get_app" />
+
+            <TextView
+                style="@style/SettingsSectionHeader"
+                android:text="@string/two_step_setup_step2" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/two_step_setup_step2_text"
+                android:textAlignment="viewStart" />
+
+            <Button
+                android:id="@+id/btnOpenAuthenticator"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/two_step_open_app" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/two_step_key_label"
+                android:textAlignment="viewStart"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvSecret"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textAlignment="viewStart"
+                android:textDirection="ltr"
+                android:textIsSelectable="true"
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/btnCopySecret"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/two_step_copy_key" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/two_step_qr_label"
+                android:textAlignment="viewStart"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <!-- Always black on white so other phones can scan it, in dark mode too. -->
+            <ImageView
+                android:id="@+id/ivQr"
+                android:layout_width="220dp"
+                android:layout_height="220dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:background="@android:color/white"
+                android:contentDescription="@string/two_step_qr_label"
+                android:padding="8dp" />
+
+            <TextView
+                style="@style/SettingsSectionHeader"
+                android:text="@string/two_step_setup_step3" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/ClientField"
+                android:hint="@string/two_step_code_hint">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="oneTimeCode"
+                    android:imeOptions="actionDone"
+                    android:inputType="number"
+                    android:letterSpacing="0.3"
+                    android:maxLength="6"
+                    android:textSize="22sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <Button
+                android:id="@+id/btnConfirm"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="12dp"
+                android:text="@string/two_step_confirm" />
+        </LinearLayout>
+
+        <!-- Recovery codes, shown once -->
+        <LinearLayout
+            android:id="@+id/groupRecovery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/SettingsSectionHeader"
+                android:text="@string/two_step_recovery_title" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/two_step_recovery_text"
+                android:textAlignment="viewStart" />
+
+            <TextView
+                android:id="@+id/tvRecoveryCodes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="monospace"
+                android:lineSpacingExtra="6dp"
+                android:textAlignment="viewStart"
+                android:textDirection="ltr"
+                android:textIsSelectable="true"
+                android:textSize="18sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnCopyCodes"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/two_step_copy_codes" />
+
+                <Button
+                    android:id="@+id/btnShareCodes"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/two_step_share_codes" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnSavedCodes"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="12dp"
+                android:text="@string/two_step_saved_codes" />
+        </LinearLayout>
+
+        <!-- On -->
+        <LinearLayout
+            android:id="@+id/groupOn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvRecoveryLeft"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textAlignment="viewStart" />
+
+            <Button
+                android:id="@+id/btnNewRecoveryCodes"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/two_step_new_codes" />
+
+            <Button
+                android:id="@+id/btnTurnOff"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/two_step_turn_off" />
+
+            <TextView
+                android:id="@+id/tvRequiredNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/two_step_required_note"
+                android:textAlignment="viewStart"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Admins: the company rule -->
+        <LinearLayout
+            android:id="@+id/groupAdmin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/SettingsSectionHeader"
+                android:text="@string/two_step_company_header" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchRequire"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/two_step_require_everyone" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/two_step_require_summary"
+                android:textAlignment="viewStart"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

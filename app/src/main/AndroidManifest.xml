@@ -91,6 +91,7 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity android:name=".TeamMembersActivity" />
+        <activity android:name=".TwoStepActivity" />
 
         <activity
             android:name=".TaskEditActivity"

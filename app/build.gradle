@@ -114,6 +114,9 @@ dependencies {
     // Optional app lock (fingerprint / face / screen lock).
     implementation 'androidx.biometric:biometric:1.1.0'
 
+    // QR code for setting up 2-step verification in an authenticator app (pure Java, no camera).
+    implementation 'com.google.zxing:core:3.5.3'
+
     // Charts for the dashboard (Maven Central, Material theming, maintained).
     implementation 'com.patrykandpatrick.vico:views:2.5.2'
 

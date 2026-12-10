@@ -485,4 +485,66 @@
     <string name="delete_task_title">Delete this task?</string>
     <string name="delete_task_message">“%1$s” and the hours logged on it will be deleted for everyone.</string>
     <string name="task_deleted">Task deleted</string>
+
+    <!-- 2-step verification -->
+    <string name="two_step_title">2-step verification</string>
+    <string name="two_step_code_hint">6-digit code from the app</string>
+    <string name="two_step_app_prompt">Open Microsoft Authenticator (or your authenticator app) and enter the 6-digit code for Support Visit.</string>
+    <string name="two_step_recovery_prompt">Enter one of your recovery codes (like abcd-2345). Each code works once.</string>
+    <string name="two_step_use_recovery_code">Use a recovery code instead</string>
+    <string name="two_step_use_app_code">Use the authenticator app instead</string>
+    <string name="two_step_start_again">Too many tries or it took too long. Please sign in again.</string>
+    <string name="two_step_required_banner">Your company requires 2-step verification. Set it up to keep sending visits and using the team features.</string>
+    <string name="two_step_intro">After the code we email you, signing in also asks for a code from an authenticator app on your phone, such as Microsoft Authenticator. Someone who gets into your email still can\'t sign in as you.</string>
+    <string name="two_step_load_failed">Couldn\'t load your 2-step verification settings. Check the connection and try again.</string>
+    <string name="two_step_is_on">2-step verification is on</string>
+    <string name="two_step_is_off">2-step verification is off</string>
+    <string name="two_step_turn_on">Turn on</string>
+    <string name="two_step_turn_off">Turn off</string>
+    <string name="two_step_turn_off_message">Signing in will only need the emailed code again. Your account will be less protected.</string>
+    <string name="two_step_setup_step1">1. Get an authenticator app</string>
+    <string name="two_step_setup_step1_text">We recommend Microsoft Authenticator. Google Authenticator and other authenticator apps work too.</string>
+    <string name="two_step_get_app">Get Microsoft Authenticator</string>
+    <string name="two_step_setup_step2">2. Add Support Visit to the app</string>
+    <string name="two_step_setup_step2_text">In Microsoft Authenticator tap +, then \"Other account\", then \"Enter code manually\". Use your email as the account name and paste the key below. On another phone you can scan the QR code instead.</string>
+    <string name="two_step_open_app">Open in my authenticator app</string>
+    <string name="two_step_no_app_opened">No app on this phone opened the link. Copy the key and add it in Microsoft Authenticator by hand (+, Other account, Enter code manually).</string>
+    <string name="two_step_key_label">Key</string>
+    <string name="two_step_copy_key">Copy key</string>
+    <string name="two_step_key_copied">Key copied</string>
+    <string name="two_step_qr_label">QR code (scan with another phone)</string>
+    <string name="two_step_setup_step3">3. Enter the code the app shows</string>
+    <string name="two_step_confirm">Confirm and turn on</string>
+    <string name="two_step_turned_on">2-step verification is on</string>
+    <string name="two_step_turned_off">2-step verification is off</string>
+    <string name="two_step_recovery_title">Save your recovery codes</string>
+    <string name="two_step_recovery_text">If you lose your phone, sign in with one of these codes instead of the app code. Each works once. Keep them somewhere safe, not only on this phone. They won\'t be shown again.</string>
+    <string name="two_step_copy_codes">Copy</string>
+    <string name="two_step_share_codes">Save or send…</string>
+    <string name="two_step_codes_copied">Recovery codes copied</string>
+    <string name="two_step_codes_share_text">Support Visit recovery codes for %1$s (each works once):</string>
+    <string name="two_step_saved_codes">I saved them</string>
+    <plurals name="two_step_codes_left">
+        <item quantity="one">%d recovery code left</item>
+        <item quantity="other">%d recovery codes left</item>
+    </plurals>
+    <string name="two_step_new_codes">Get new recovery codes</string>
+    <string name="two_step_enter_code">Enter a code from your authenticator app, or a recovery code.</string>
+    <string name="two_step_code_or_recovery">123456 or abcd-2345</string>
+    <string name="two_step_wrong_code">That code isn\'t right. Use the newest code from the app.</string>
+    <string name="two_step_failed">Something went wrong. Please try again.</string>
+    <string name="two_step_sign_in_first">Sign in first.</string>
+    <string name="two_step_required_note">Your company requires 2-step verification, so it can\'t be turned off.</string>
+    <string name="two_step_company_header">Company</string>
+    <string name="two_step_require_everyone">Require for everyone</string>
+    <string name="two_step_require_summary">People without it are asked to set it up, and can\'t send visits or sync until they do.</string>
+    <string name="two_step_required_on">Everyone in the company now needs 2-step verification.</string>
+    <string name="two_step_required_off">2-step verification is now optional.</string>
+    <string name="two_step_enable_yourself_first">Turn on 2-step verification for yourself first.</string>
+    <string name="two_step_reset">Reset 2-step</string>
+    <string name="two_step_reset_title">Reset 2-step verification for %1$s?</string>
+    <string name="two_step_reset_message">Only if they lost their phone and recovery codes. They can sign in with the emailed code alone and will need to set it up again.</string>
+    <string name="member_role_with_two_step">%1$s · 2-step on</string>
+    <string name="sync_error_two_step">Your company requires 2-step verification. Set it up in Settings to send this visit.</string>
+
 </resources>

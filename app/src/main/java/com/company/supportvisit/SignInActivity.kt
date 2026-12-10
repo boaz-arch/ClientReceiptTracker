@@ -5,6 +5,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.util.Patterns
+import android.text.InputFilter
+import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.Toast
@@ -15,6 +17,7 @@ import com.company.supportvisit.auth.AuthSession
 import com.company.supportvisit.databinding.ActivitySignInBinding
 import com.company.supportvisit.graph.GraphException
 import com.company.supportvisit.remote.ServerApi
+import com.company.supportvisit.remote.SignInStep
 import com.company.supportvisit.settings.ServerSettings
 import com.company.supportvisit.sync.SyncScheduler
 import com.company.supportvisit.team.TeamRepository
@@ -34,6 +37,9 @@ class SignInActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySignInBinding
     private var email = ""
+    /** Set after a correct emailed code when 2-step verification is on. */
+    private var challenge: String? = null
+    private var usingRecoveryCode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +54,9 @@ class SignInActivity : AppCompatActivity() {
         binding.etCode.setOnEditorActionListener { _, action, _ -> (action == EditorInfo.IME_ACTION_DONE).also { if (it) verify() } }
         binding.btnResend.setOnClickListener { sendCode() }
         binding.btnOtherEmail.setOnClickListener { showStep(Step.EMAIL) }
+        binding.btnTwoStepVerify.setOnClickListener { verifyTwoStep() }
+        binding.etTwoStepCode.setOnEditorActionListener { _, action, _ -> (action == EditorInfo.IME_ACTION_DONE).also { if (it) verifyTwoStep() } }
+        binding.btnUseRecoveryCode.setOnClickListener { setRecoveryMode(!usingRecoveryCode) }
         binding.btnCreateCompany.setOnClickListener { createCompany() }
         binding.btnCheckAgain.setOnClickListener { checkCompany() }
         binding.btnLater.setOnClickListener { finish() }
@@ -61,11 +70,12 @@ class SignInActivity : AppCompatActivity() {
         }
     }
 
-    private enum class Step { EMAIL, CODE, COMPANY }
+    private enum class Step { EMAIL, CODE, TWO_STEP, COMPANY }
 
     private fun showStep(step: Step) {
         binding.stepEmail.isVisible = step == Step.EMAIL
         binding.stepCode.isVisible = step == Step.CODE
+        binding.stepTwoStep.isVisible = step == Step.TWO_STEP
         binding.stepCompany.isVisible = step == Step.COMPANY
         when (step) {
             Step.EMAIL -> {
@@ -77,6 +87,10 @@ class SignInActivity : AppCompatActivity() {
                 binding.tvSubtitle.text = getString(R.string.sign_in_code_sent, email)
                 binding.etCode.text = null
                 binding.etCode.requestFocus()
+            }
+            Step.TWO_STEP -> {
+                binding.tvTitle.setText(R.string.two_step_title)
+                setRecoveryMode(false)
             }
             Step.COMPANY -> {
                 binding.tvTitle.setText(R.string.sign_in_company_title)
@@ -106,7 +120,57 @@ class SignInActivity : AppCompatActivity() {
             return
         }
         busy {
-            email = AuthSession.verifyCode(email, code)
+            when (val step = AuthSession.verifyCode(email, code)) {
+                is SignInStep.SignedIn -> {
+                    email = step.email
+                    checkMembership()
+                }
+                is SignInStep.TwoStepNeeded -> {
+                    email = step.email
+                    challenge = step.challenge
+                    showStep(Step.TWO_STEP)
+                }
+            }
+        }
+    }
+
+    /** Authenticator code (6 digits) or recovery code (xxxx-xxxx). */
+    private fun setRecoveryMode(recovery: Boolean) {
+        usingRecoveryCode = recovery
+        binding.etTwoStepCode.text = null
+        binding.etTwoStepCode.inputType = if (recovery) {
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        } else {
+            InputType.TYPE_CLASS_NUMBER
+        }
+        binding.etTwoStepCode.filters = arrayOf(InputFilter.LengthFilter(if (recovery) 9 else 6))
+        binding.tvSubtitle.setText(if (recovery) R.string.two_step_recovery_prompt else R.string.two_step_app_prompt)
+        binding.btnUseRecoveryCode.setText(if (recovery) R.string.two_step_use_app_code else R.string.two_step_use_recovery_code)
+        binding.etTwoStepCode.requestFocus()
+    }
+
+    private fun verifyTwoStep() {
+        val ticket = challenge ?: return showStep(Step.EMAIL)
+        val code = binding.etTwoStepCode.text.toString().trim()
+        val valid = if (usingRecoveryCode) code.count { it.isLetterOrDigit() } == 8 else code.length == 6
+        if (!valid) {
+            binding.etTwoStepCode.error = getString(R.string.sign_in_code_invalid)
+            return
+        }
+        busy {
+            try {
+                email = AuthSession.completeTwoStep(ticket, code)
+            } catch (e: GraphException) {
+                // Too many wrong codes, or took too long: start again from the emailed code.
+                if (e.code == 401 && e.errorCode == "challenge_expired") {
+                    challenge = null
+                    showStep(Step.EMAIL)
+                    Toast.makeText(this, R.string.two_step_start_again, Toast.LENGTH_LONG).show()
+                    return@busy
+                }
+                throw e
+            }
+            challenge = null
             checkMembership()
         }
     }
@@ -200,7 +264,8 @@ class SignInActivity : AppCompatActivity() {
     }
 
     private fun setButtonsEnabled(enabled: Boolean) {
-        listOf(binding.btnSendCode, binding.btnVerify, binding.btnResend, binding.btnCreateCompany, binding.btnCheckAgain)
+        listOf(binding.btnSendCode, binding.btnVerify, binding.btnResend, binding.btnCreateCompany, binding.btnCheckAgain,
+            binding.btnTwoStepVerify, binding.btnUseRecoveryCode)
             .forEach { it.isEnabled = enabled }
         for (i in 0 until binding.listInvites.childCount) binding.listInvites.getChildAt(i).isEnabled = enabled
     }
