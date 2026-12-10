@@ -47,6 +47,8 @@ class MainActivity : AppCompatActivity() {
 
     private var companySetupShown = false
 
+    private var twoStepShown = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -144,6 +146,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         viewModel.refresh()
         maybeAskForCompanySetup()
+        maybeAskForTwoStep()
         showUnfinishedVisit()
         showRunningTimer()
     }
@@ -176,6 +179,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** The first admin of a new company sets up its name and logo before the team starts reporting. */
+    /** The company requires 2-step verification: set it up now (nothing syncs until then). */
+    private fun maybeAskForTwoStep() {
+        if (twoStepShown || !TeamSession.twoStepSetupNeeded(this)) return
+        twoStepShown = true
+        startActivity(TwoStepActivity.intent(this, required = true))
+    }
+
     private fun maybeAskForCompanySetup() {
         if (companySetupShown) return
         if (!TeamSession.isTeamMember(this) || !TeamSession.role(this).canManageCompany) return

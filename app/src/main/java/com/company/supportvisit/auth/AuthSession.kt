@@ -2,6 +2,7 @@ package com.company.supportvisit.auth
 
 import android.content.Context
 import com.company.supportvisit.remote.ServerApi
+import com.company.supportvisit.remote.SignInStep
 import com.company.supportvisit.settings.SecretStore
 import com.company.supportvisit.settings.ServerSettings
 import kotlinx.coroutines.Dispatchers
@@ -48,13 +49,27 @@ object AuthSession {
         api().startSignIn(email.trim(), Locale.getDefault().language)
     }
 
-    /** Step 2: trades the code for a session. Returns the email signed in with. */
-    suspend fun verifyCode(email: String, code: String): String = withContext(Dispatchers.IO) {
-        val (token, signedIn) = api().verifySignIn(email.trim(), code.trim())
-        SecretStore.put(appContext, KEY_TOKEN, token)
-        SecretStore.put(appContext, KEY_EMAIL, signedIn)
-        _accountEmail.value = signedIn
+    /**
+     * Step 2: trades the emailed code for a session, or, when the person turned on 2-step
+     * verification, for a challenge that [completeTwoStep] finishes.
+     */
+    suspend fun verifyCode(email: String, code: String): SignInStep = withContext(Dispatchers.IO) {
+        val step = api().verifySignIn(email.trim(), code.trim())
+        if (step is SignInStep.SignedIn) store(step.token, step.email)
+        step
+    }
+
+    /** Step 3 (2-step verification only): a code from the authenticator app or a recovery code. */
+    suspend fun completeTwoStep(challenge: String, code: String): String = withContext(Dispatchers.IO) {
+        val (token, signedIn) = api().completeTwoStep(challenge, code.trim())
+        store(token, signedIn)
         signedIn
+    }
+
+    private fun store(token: String, email: String) {
+        SecretStore.put(appContext, KEY_TOKEN, token)
+        SecretStore.put(appContext, KEY_EMAIL, email)
+        _accountEmail.value = email
     }
 
     /** Ends the session on the server (best effort) and on this phone. */

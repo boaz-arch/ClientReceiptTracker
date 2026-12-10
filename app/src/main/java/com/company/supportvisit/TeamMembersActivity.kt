@@ -140,8 +140,9 @@ class TeamMembersActivity : AppCompatActivity() {
             row.tvName.text = if (userId == me) getString(R.string.member_you, name) else name
             row.tvEmail.text = m.optString("email")
             val role = Role.from(m.optString("role"))
-            row.tvRole.text = roleLabel(role)
-            row.root.setOnClickListener { memberActions(userId, name, role, isMe = userId == me) }
+            val twoStep = m.optBoolean("twoStep", false)
+            row.tvRole.text = if (twoStep) getString(R.string.member_role_with_two_step, roleLabel(role)) else roleLabel(role)
+            row.root.setOnClickListener { memberActions(userId, name, role, isMe = userId == me, twoStep = twoStep) }
         }
         binding.headerRemoved.isVisible = removed.isNotEmpty()
         binding.listRemoved.removeAllViews()
@@ -163,7 +164,7 @@ class TeamMembersActivity : AppCompatActivity() {
         }
     }
 
-    private fun memberActions(userId: String, name: String, current: Role, isMe: Boolean) {
+    private fun memberActions(userId: String, name: String, current: Role, isMe: Boolean, twoStep: Boolean) {
         val roles = Role.entries
         val labels = roles.map { roleLabel(it) }.toTypedArray()
         val dialog = AlertDialog.Builder(this)
@@ -182,6 +183,17 @@ class TeamMembersActivity : AppCompatActivity() {
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.member_remove) { _, _ -> act { it.removeMember(userId) } }
                     .show()
+            }
+            // Lost phone and recovery codes: they set up 2-step verification again.
+            if (twoStep) {
+                dialog.setPositiveButton(R.string.two_step_reset) { _, _ ->
+                    AlertDialog.Builder(this)
+                        .setTitle(getString(R.string.two_step_reset_title, name))
+                        .setMessage(R.string.two_step_reset_message)
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.two_step_reset) { _, _ -> act { it.resetMemberTwoStep(userId) } }
+                        .show()
+                }
             }
         }
         dialog.show()

@@ -12,7 +12,8 @@ built with the help of AI.
 - **Clients:** contacts, hourly rates and monthly support packages.
 - **Billing:** hours × rate, monthly client reports (PDF, CSV), invoice drafts in Green Invoice.
 - **Insights:** dashboard and charts by client, week, visit type and technician.
-- **Teams:** sign in with an emailed code; companies with admin, manager and technician roles;
+- **Teams:** sign in with an emailed code, plus optional 2-step verification with Microsoft Authenticator
+  (an admin can require it for everyone); companies with admin, manager and technician roles;
   invitations; shared to-do list; company branding on every report.
 - **Privacy & security:** HTTPS only, per-company data separation, optional app lock, no Google
   backup of local data, anonymous crash reports that can be turned off, account deletion with a

@@ -17,5 +17,7 @@ enum class SyncError {
     SIGN_IN_REQUIRED,
     NETWORK,
     SERVER,
-    UNKNOWN
+    UNKNOWN,
+    /** The company requires 2-step verification and this person hasn't set it up yet. */
+    TWO_STEP_REQUIRED
 }

@@ -31,6 +31,7 @@ val SyncError.messageRes: Int
         SyncError.NETWORK -> R.string.sync_error_network
         SyncError.SERVER -> R.string.sync_error_server
         SyncError.UNKNOWN -> R.string.sync_error_unknown
+        SyncError.TWO_STEP_REQUIRED -> R.string.sync_error_two_step
     }
 
 @StringRes

@@ -1,6 +1,7 @@
 package com.company.supportvisit.sync
 
 import com.company.supportvisit.notifications.Notifier
+import com.company.supportvisit.team.TeamSession
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Log
@@ -176,6 +177,11 @@ class VisitSyncWorker(
             e.code == 401 -> {
                 AuthSession.clear()
                 SyncError.SIGN_IN_REQUIRED to false
+            }
+            // The company requires 2-step verification: sent once it's set up (not before).
+            e.code == 428 -> {
+                TeamSession.saveTwoStep(applicationContext, enabled = false, required = true)
+                SyncError.TWO_STEP_REQUIRED to false
             }
             e.code == 403 || e.code == 409 -> SyncError.SIGN_IN_REQUIRED to false
             e.isRetryable -> SyncError.SERVER to true

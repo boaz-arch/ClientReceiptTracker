@@ -30,6 +30,7 @@ object TeamRepository {
             val localProfile = TeamSession.company(context)
             val me = api.me()
             TeamSession.saveMe(context, me.userId, me.role, me.plan, me.memberCount)
+            TeamSession.saveTwoStep(context, me.twoStep, me.twoStepRequired)
             var company = api.company()
             // The first admin brings their company profile and logo along instead of starting over.
             if (wasSolo && localProfile.isConfigured && !CompanyProfile.from(company).isConfigured &&

@@ -483,4 +483,67 @@
     <string name="delete_task_title">למחוק את המשימה?</string>
     <string name="delete_task_message">„%1$s” והשעות שנרשמו עליה יימחקו אצל כולם.</string>
     <string name="task_deleted">המשימה נמחקה</string>
+
+    <!-- 2-step verification -->
+    <string name="two_step_title">אימות דו־שלבי</string>
+    <string name="two_step_code_hint">קוד בן 6 ספרות מהאפליקציה</string>
+    <string name="two_step_app_prompt">פתחו את Microsoft Authenticator (או אפליקציית האימות שלכם) והזינו את הקוד בן 6 הספרות של Support Visit.</string>
+    <string name="two_step_recovery_prompt">הזינו אחד מקודי השחזור שלכם (למשל abcd-2345). כל קוד עובד פעם אחת.</string>
+    <string name="two_step_use_recovery_code">שימוש בקוד שחזור</string>
+    <string name="two_step_use_app_code">שימוש באפליקציית האימות</string>
+    <string name="two_step_start_again">יותר מדי ניסיונות או שעבר יותר מדי זמן. התחברו שוב.</string>
+    <string name="two_step_required_banner">החברה שלכם מחייבת אימות דו־שלבי. הגדירו אותו כדי להמשיך לשלוח ביקורים ולהשתמש ביכולות הצוות.</string>
+    <string name="two_step_intro">אחרי הקוד שנשלח אליכם בדוא\"ל, הכניסה תבקש גם קוד מאפליקציית אימות בטלפון, כמו Microsoft Authenticator. גם מי שנכנס לדוא\"ל שלכם לא יוכל להתחבר בשמכם.</string>
+    <string name="two_step_load_failed">לא ניתן לטעון את הגדרות האימות הדו־שלבי. בדקו את החיבור ונסו שוב.</string>
+    <string name="two_step_is_on">אימות דו־שלבי פעיל</string>
+    <string name="two_step_is_off">אימות דו־שלבי כבוי</string>
+    <string name="two_step_turn_on">הפעלה</string>
+    <string name="two_step_turn_off">כיבוי</string>
+    <string name="two_step_turn_off_message">הכניסה תדרוש שוב רק את הקוד מהדוא\"ל. החשבון יהיה מוגן פחות.</string>
+    <string name="two_step_setup_step1">1. התקנת אפליקציית אימות</string>
+    <string name="two_step_setup_step1_text">אנחנו ממליצים על Microsoft Authenticator. גם Google Authenticator ואפליקציות אימות אחרות עובדות.</string>
+    <string name="two_step_get_app">להורדת Microsoft Authenticator</string>
+    <string name="two_step_setup_step2">2. הוספת Support Visit לאפליקציה</string>
+    <string name="two_step_setup_step2_text">ב־Microsoft Authenticator הקישו +, אחר כך \"חשבון אחר\" ואז \"הזן קוד ידנית\". שם החשבון: הדוא\"ל שלכם, והדביקו את המפתח שלמטה. בטלפון אחר אפשר לסרוק את קוד ה־QR.</string>
+    <string name="two_step_open_app">פתיחה באפליקציית האימות</string>
+    <string name="two_step_no_app_opened">אף אפליקציה בטלפון לא פתחה את הקישור. העתיקו את המפתח והוסיפו אותו ידנית ב־Microsoft Authenticator (+, חשבון אחר, הזן קוד ידנית).</string>
+    <string name="two_step_key_label">מפתח</string>
+    <string name="two_step_copy_key">העתקת המפתח</string>
+    <string name="two_step_key_copied">המפתח הועתק</string>
+    <string name="two_step_qr_label">קוד QR (לסריקה מטלפון אחר)</string>
+    <string name="two_step_setup_step3">3. הזנת הקוד שהאפליקציה מציגה</string>
+    <string name="two_step_confirm">אישור והפעלה</string>
+    <string name="two_step_turned_on">אימות דו־שלבי הופעל</string>
+    <string name="two_step_turned_off">אימות דו־שלבי כובה</string>
+    <string name="two_step_recovery_title">שמרו את קודי השחזור</string>
+    <string name="two_step_recovery_text">אם הטלפון יאבד, התחברו עם אחד מהקודים האלה במקום הקוד מהאפליקציה. כל קוד עובד פעם אחת. שמרו אותם במקום בטוח, לא רק בטלפון הזה. הם לא יוצגו שוב.</string>
+    <string name="two_step_copy_codes">העתקה</string>
+    <string name="two_step_share_codes">שמירה או שליחה…</string>
+    <string name="two_step_codes_copied">קודי השחזור הועתקו</string>
+    <string name="two_step_codes_share_text">קודי שחזור של Support Visit עבור %1$s (כל קוד עובד פעם אחת):</string>
+    <string name="two_step_saved_codes">שמרתי אותם</string>
+    <plurals name="two_step_codes_left">
+        <item quantity="one">נשאר קוד שחזור אחד</item>
+        <item quantity="two">נשארו %d קודי שחזור</item>
+        <item quantity="other">נשארו %d קודי שחזור</item>
+    </plurals>
+    <string name="two_step_new_codes">קודי שחזור חדשים</string>
+    <string name="two_step_enter_code">הזינו קוד מאפליקציית האימות או קוד שחזור.</string>
+    <string name="two_step_code_or_recovery">123456 או abcd-2345</string>
+    <string name="two_step_wrong_code">הקוד שגוי. השתמשו בקוד העדכני מהאפליקציה.</string>
+    <string name="two_step_failed">משהו השתבש. נסו שוב.</string>
+    <string name="two_step_sign_in_first">התחברו קודם.</string>
+    <string name="two_step_required_note">החברה שלכם מחייבת אימות דו־שלבי, לכן אי אפשר לכבות אותו.</string>
+    <string name="two_step_company_header">חברה</string>
+    <string name="two_step_require_everyone">חובה לכולם</string>
+    <string name="two_step_require_summary">מי שלא הגדיר יתבקש להגדיר, ולא יוכל לשלוח ביקורים או לסנכרן עד שיעשה זאת.</string>
+    <string name="two_step_required_on">כעת כל אנשי החברה צריכים אימות דו־שלבי.</string>
+    <string name="two_step_required_off">אימות דו־שלבי כעת אופציונלי.</string>
+    <string name="two_step_enable_yourself_first">הפעילו קודם אימות דו־שלבי לעצמכם.</string>
+    <string name="two_step_reset">איפוס אימות דו־שלבי</string>
+    <string name="two_step_reset_title">לאפס את האימות הדו־שלבי של %1$s?</string>
+    <string name="two_step_reset_message">רק אם הטלפון וקודי השחזור שלו אבדו. הוא יוכל להתחבר עם הקוד מהדוא\"ל בלבד ויצטרך להגדיר שוב.</string>
+    <string name="member_role_with_two_step">%1$s · אימות דו־שלבי</string>
+    <string name="sync_error_two_step">החברה שלכם מחייבת אימות דו־שלבי. הגדירו אותו בהגדרות כדי לשלוח את הביקור.</string>
+
 </resources>
