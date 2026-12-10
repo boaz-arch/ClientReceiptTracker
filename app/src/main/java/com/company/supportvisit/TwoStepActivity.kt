@@ -29,6 +29,7 @@ import com.company.supportvisit.graph.GraphException
 import com.company.supportvisit.remote.ServerApi
 import com.company.supportvisit.remote.TwoStepSetup
 import com.company.supportvisit.remote.TwoStepStatus
+import com.company.supportvisit.sync.SyncScheduler
 import com.company.supportvisit.team.TeamRepository
 import com.company.supportvisit.team.TeamSession
 import com.company.supportvisit.ui.applySystemBarInsets
@@ -143,6 +144,9 @@ class TwoStepActivity : AppCompatActivity() {
             val codes = withContext(Dispatchers.IO) { api.enableTwoStep(code) }
             setup = null
             TeamRepository.refresh(this)
+            // Visits held back because the company requires 2-step verification go out now.
+            app.visitRepository.retryAllFailed()
+            SyncScheduler.enqueue(this)
             showRecoveryCodes(codes)
             Toast.makeText(this, R.string.two_step_turned_on, Toast.LENGTH_LONG).show()
         }

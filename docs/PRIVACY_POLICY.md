@@ -24,6 +24,8 @@ people who use the app, we are the controller.
 - Email address, used to sign in with a one-time code and to send reports and invitations.
 - Role in the company (admin, manager, technician) and company membership.
 - Sign-in codes and session tokens. We store these only as one-way cryptographic hashes.
+- If you turn on 2-step verification: the key shared with your authenticator app (stored encrypted)
+  and your recovery codes (stored only as one-way hashes).
 
 **Information the customer enters about its own clients and work**
 - Client details: name, contact person, email, phone, address, hourly rate, notes.
@@ -93,7 +95,7 @@ your local data protection authority.
 
 ## 8. Security
 
-Encryption in transit (HTTPS only), hashed sign-in codes and tokens, per-company separation, roles that
+Encryption in transit (HTTPS only), optional 2-step verification with an authenticator app, hashed sign-in codes and tokens, per-company separation, roles that
 limit who sees what, an optional app lock (fingerprint, face or screen lock), encrypted backups, and
 limits against abuse. No system is perfectly secure; we will notify customers and authorities about
 serious incidents as the law requires.
@@ -130,6 +132,7 @@ Support Visit ("האפליקציה", "השירות") מסופק על ידי [ש�
 - כתובת דוא"ל, לכניסה עם קוד חד־פעמי ולשליחת דוחות והזמנות.
 - תפקיד בחברה (אדמין, מנהל, טכנאי) והשתייכות לחברה.
 - קודי כניסה ואסימוני התחברות. אנחנו שומרים אותם רק כגיבוב (hash) חד־כיווני.
+- אם הפעלתם אימות דו־שלבי: המפתח המשותף עם אפליקציית האימות (נשמר מוצפן) וקודי השחזור (נשמרים רק כגיבוב חד־כיווני).
 
 **מידע שהלקוח מזין על הלקוחות שלו ועל העבודה**
 - פרטי לקוח: שם, איש קשר, דוא"ל, טלפון, כתובת, תעריף שעתי, הערות.
@@ -190,7 +193,7 @@ Support Visit ("האפליקציה", "השירות") מסופק על ידי [ש�
 
 ## 8. אבטחה
 
-הצפנה בתעבורה (HTTPS בלבד), גיבוב של קודי כניסה ואסימונים, הפרדה בין חברות, תפקידים שמגבילים מי רואה מה,
+הצפנה בתעבורה (HTTPS בלבד), אימות דו־שלבי אופציונלי עם אפליקציית אימות, גיבוב של קודי כניסה ואסימונים, הפרדה בין חברות, תפקידים שמגבילים מי רואה מה,
 נעילת אפליקציה אופציונלית (טביעת אצבע, פנים או נעילת מסך), גיבויים מוצפנים ומגבלות נגד ניצול לרעה. אין
 מערכת מאובטחת לחלוטין; נודיע ללקוחות ולרשויות על אירועים חמורים כנדרש בחוק.
 

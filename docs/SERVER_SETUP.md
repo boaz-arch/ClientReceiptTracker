@@ -80,6 +80,7 @@ pm2 logs supportvisit
 ~/SupportVisit/start.sh revoke-pro <company-id>
 ~/SupportVisit/start.sh grants
 ~/SupportVisit/start.sh crashes                    # latest crash reports from the app
+~/SupportVisit/start.sh reset-two-step <email>     # turn off someone's 2-step verification (lost phone, no admin)
 ```
 
 Rollback: `cp -a ~/supportvisit-previous-server/server ~/SupportVisit/ && pm2 restart supportvisit`.

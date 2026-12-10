@@ -56,6 +56,17 @@ fun main(args: Array<String>) {
             }
             return
         }
+        // Someone lost their phone and recovery codes and there's no admin to reset it (or
+        // LINK_SECRET was changed, which makes stored authenticator keys unreadable).
+        "reset-two-step" -> {
+            val email = args.getOrNull(1) ?: error("usage: reset-two-step <email>")
+            val db = File(File(System.getenv("DATA_DIR") ?: "/data"), "supportvisit.db")
+            val accounts = AccountStore(db, System.getenv("LINK_SECRET")?.takeIf { it.isNotBlank() } ?: "unused-for-reset-".repeat(2))
+            val user = accounts.userByEmail(AccountStore.normalizeEmail(email)) ?: error("No account for $email")
+            accounts.twoStep.remove(user.userId)
+            println("2-step verification reset for ${user.email}")
+            return
+        }
         "check" -> {
             val ok = Store.check(File(args.getOrNull(1) ?: error("usage: check <file>")))
             println(if (ok) "ok" else "FAILED")

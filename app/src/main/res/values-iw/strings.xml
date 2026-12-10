@@ -525,7 +525,6 @@
     <plurals name="two_step_codes_left">
         <item quantity="one">נשאר קוד שחזור אחד</item>
         <item quantity="two">נשארו %d קודי שחזור</item>
-        <item quantity="many">נשארו %d קודי שחזור</item>
         <item quantity="other">נשארו %d קודי שחזור</item>
     </plurals>
     <string name="two_step_new_codes">קודי שחזור חדשים</string>
