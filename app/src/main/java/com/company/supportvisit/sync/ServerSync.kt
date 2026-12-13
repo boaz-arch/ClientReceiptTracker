@@ -1,6 +1,8 @@
 package com.company.supportvisit.sync
 
 import com.company.supportvisit.graph.GraphException
+import java.io.File
+import android.util.Log
 import com.company.supportvisit.repository.TaskDeletions
 import com.company.supportvisit.notifications.Notifier
 import com.company.supportvisit.team.TeamSession
@@ -20,6 +22,8 @@ import kotlinx.coroutines.withContext
  * the last cursor. Safe to call from the worker and from pull-to-refresh at the same time.
  */
 object ServerSync {
+
+    private const val TAG = "ServerSync"
 
     private const val FULL_TASK_SYNC_MS = 24L * 60 * 60 * 1000
 
@@ -101,6 +105,8 @@ object ServerSync {
                 ServerSettings.setClientsCursor(context, clientCursor)
             } while (page.hasMore)
 
+            syncReceipts(context, api)
+
             var visitCursor = ServerSettings.visitsCursor(context)
             do {
                 val page = api.visitChanges(visitCursor)
@@ -110,6 +116,56 @@ object ServerSync {
                 visitCursor = page.cursor
                 ServerSettings.setVisitsCursor(context, visitCursor)
             } while (page.hasMore)
+        }
+    }
+
+    /**
+     * Receipts: deletions, then edits (photo first), then changes from other phones, then photos
+     * this phone is missing. A server without receipts yet (404) doesn't stop visits from syncing.
+     */
+    private suspend fun syncReceipts(context: Context, api: ServerApi) {
+        val receipts = context.app.receiptRepository
+        try {
+            receipts.getRemoteDirty().forEach { r ->
+                if (r.deleted) {
+                    try {
+                        api.deleteReceipt(r.id)
+                    } catch (e: GraphException) {
+                        if (e.code != 404) throw e // never reached the server
+                    }
+                    receipts.removeLocal(r.id)
+                    return@forEach
+                }
+                var hasImage = r.hasRemoteImage
+                val photo = r.imagePath?.let(::File)?.takeIf { it.exists() }
+                if (photo != null && !r.hasRemoteImage) {
+                    api.uploadReceiptImage(r.id, photo)
+                    hasImage = true
+                }
+                try {
+                    api.putReceipt(RecordMapper.receiptToJson(r, hasImage))
+                    receipts.markRemoteSynced(r, hasImage)
+                } catch (e: GraphException) {
+                    if (e.code == 410) receipts.removeLocal(r.id) else throw e // deleted on another phone
+                }
+            }
+
+            var cursor = ServerSettings.receiptsCursor(context)
+            do {
+                val page = api.receiptChanges(cursor)
+                page.items.filter { it.optBoolean("deleted") }.forEach { receipts.removeLocal(it.optString("id")) }
+                receipts.mergeRemote(page.items.filterNot { it.optBoolean("deleted") }.mapNotNull(RecordMapper::jsonToReceipt))
+                cursor = page.cursor
+                ServerSettings.setReceiptsCursor(context, cursor)
+            } while (page.hasMore)
+
+            receipts.missingImages().forEach { r ->
+                val target = File(receipts.imageDir(), "${r.id}.jpg")
+                if (api.downloadReceiptImage(r.id, target)) receipts.setImagePath(r.id, target.path)
+            }
+        } catch (e: GraphException) {
+            if (e.code != 404) throw e
+            Log.w(TAG, "Server has no receipts yet; skipping them")
         }
     }
 }

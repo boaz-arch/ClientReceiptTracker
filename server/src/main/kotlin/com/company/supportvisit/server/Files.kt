@@ -59,9 +59,37 @@ class FileStore(dataDir: File, private val maxBytes: Long) {
         File(File(root, tenantId), visitId).deleteRecursively()
     }
 
+    /** Receipt photos live apart from visit files: <data>/receipts/<tenant>/<receiptId>/image.jpg. */
+    private val receiptsRoot = File(dataDir, "receipts").apply { mkdirs() }
+
+    fun receiptImage(tenantId: String, receiptId: String): File {
+        require(isSafeId(tenantId) && isSafeId(receiptId)) { "Invalid path" }
+        return File(File(File(receiptsRoot, tenantId), receiptId), "image.jpg")
+    }
+
+    /** A receipt photo: JPEG only. */
+    fun saveReceiptImage(tenantId: String, receiptId: String, input: InputStream): Long {
+        val target = receiptImage(tenantId, receiptId)
+        val buffered = java.io.BufferedInputStream(input)
+        buffered.mark(4)
+        val head = ByteArray(3)
+        val n = buffered.readNBytes(head, 0, 3)
+        require(n == 3 && head[0] == 0xFF.toByte() && head[1] == 0xD8.toByte() && head[2] == 0xFF.toByte()) { "Receipt image must be a JPEG" }
+        buffered.reset()
+        return saveTo(target, buffered)
+    }
+
+    fun deleteReceipt(tenantId: String, receiptId: String) {
+        require(isSafeId(tenantId) && isSafeId(receiptId)) { "Invalid path" }
+        File(File(receiptsRoot, tenantId), receiptId).deleteRecursively()
+    }
+
     /** Writes the upload to a temp file first, so a failed upload never leaves a half file. */
-    fun save(tenantId: String, visitId: String, name: String, input: InputStream): Long {
-        val target = file(tenantId, visitId, name)
+    fun save(tenantId: String, visitId: String, name: String, input: InputStream): Long =
+        saveTo(file(tenantId, visitId, name), input)
+
+    private fun saveTo(target: File, input: InputStream): Long {
+        val name = target.name
         target.parentFile.mkdirs()
         val temp = File(target.parentFile, ".$name.uploading")
         var total = 0L

@@ -538,7 +538,9 @@ fun Application.module(config: Config, mailer: Mailer) {
                 get(path) {
                     val (c, m) = call.member()
                     val since = call.request.queryParameters["since"]?.toLongOrNull() ?: 0L
-                    val records = store.changesSince(kind, c.tenantId, since, onlyFor = if (m.role.canSeeEverything) null else c.userId)
+                    // Receipts go only to the person who added them, managers included.
+                    val onlyFor = if (kind == Store.Kind.RECEIPTS || !m.role.canSeeEverything) c.userId else null
+                    val records = store.changesSince(kind, c.tenantId, since, onlyFor = onlyFor)
                     val items = JSONArray()
                     records.forEach { r ->
                         val item = JSONObject(r.data.toString()).put("serverUpdatedAt", r.serverUpdatedAt)
@@ -572,6 +574,13 @@ fun Application.module(config: Config, mailer: Mailer) {
                             call.respondJson(HttpStatusCode.Forbidden, JSONObject().put("error", "not_your_visit"))
                             return@put
                         }
+                    }
+                    if (kind == Store.Kind.RECEIPTS) {
+                        val owner = store.ownershipOf(kind, c.tenantId, id)
+                        if (owner?.updatedBy == Store.SYSTEM_DELETION) {
+                            return@put call.respondJson(HttpStatusCode.Gone, JSONObject().put("error", "deleted"))
+                        }
+                        if (owner != null && owner.createdBy != c.userId) return@put call.forbidden("not_your_receipt")
                     }
                     if (kind == Store.Kind.TASKS) {
                         // Tasks: the creator, the assignee, or a manager/admin may change them.
@@ -611,6 +620,38 @@ fun Application.module(config: Config, mailer: Mailer) {
                 if (owner.createdBy != c.userId && !m.role.canSeeEverything) return@delete call.forbidden("not_your_task")
                 store.tombstone(Store.Kind.TASKS, c.tenantId, id, mapOf("assigneeId" to store.taskAssignee(c.tenantId, id)))
                 log.info("Task deleted")
+                call.respondJson(HttpStatusCode.OK, JSONObject().put("deleted", true))
+            }
+
+            // Receipts: the photo, and deleting (only the person who added it).
+            put("/receipts/{id}/image") {
+                val c = call.caller()
+                val id = call.parameters["id"].orEmpty()
+                require(FileStore.isSafeId(id)) { "Invalid id" }
+                val owner = store.ownershipOf(Store.Kind.RECEIPTS, c.tenantId, id)
+                if (owner != null && owner.createdBy != c.userId) return@put call.forbidden("not_your_receipt")
+                files.saveReceiptImage(c.tenantId, id, call.receiveChannel().toInputStream())
+                call.respondJson(HttpStatusCode.OK, JSONObject().put("ok", true))
+            }
+            get("/receipts/{id}/image") {
+                val c = call.caller()
+                val id = call.parameters["id"].orEmpty()
+                require(FileStore.isSafeId(id)) { "Invalid id" }
+                val owner = store.ownershipOf(Store.Kind.RECEIPTS, c.tenantId, id)
+                if (owner == null || owner.createdBy != c.userId) return@get call.notFound()
+                call.respondStoredFile(files.receiptImage(c.tenantId, id))
+            }
+            delete("/receipts/{id}") {
+                val c = call.caller()
+                val id = call.parameters["id"].orEmpty()
+                require(FileStore.isSafeId(id)) { "Invalid id" }
+                val owner = store.ownershipOf(Store.Kind.RECEIPTS, c.tenantId, id) ?: return@delete call.notFound()
+                if (owner.updatedBy == Store.SYSTEM_DELETION) {
+                    return@delete call.respondJson(HttpStatusCode.OK, JSONObject().put("deleted", true))
+                }
+                if (owner.createdBy != c.userId) return@delete call.notFound()
+                files.deleteReceipt(c.tenantId, id)
+                store.tombstone(Store.Kind.RECEIPTS, c.tenantId, id)
                 call.respondJson(HttpStatusCode.OK, JSONObject().put("deleted", true))
             }
 

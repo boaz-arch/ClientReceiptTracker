@@ -7,6 +7,7 @@ import android.content.Context
 import com.company.supportvisit.data.AppDatabase
 import com.company.supportvisit.auth.AuthSession
 import com.company.supportvisit.repository.ClientRepository
+import com.company.supportvisit.repository.ReceiptRepository
 import com.company.supportvisit.repository.TaskRepository
 import com.company.supportvisit.team.TeamRepository
 import com.company.supportvisit.team.TeamSession
@@ -32,6 +33,8 @@ class SupportVisitApp : Application() {
     val clientRepository: ClientRepository by lazy { ClientRepository(database.clientDao()) }
 
     val taskRepository: TaskRepository by lazy { TaskRepository(database.taskDao()) }
+
+    val receiptRepository: ReceiptRepository by lazy { ReceiptRepository(this, database.receiptDao()) }
 
     override fun onCreate() {
         super.onCreate()

@@ -92,6 +92,8 @@
 
         <activity android:name=".TeamMembersActivity" />
         <activity android:name=".TwoStepActivity" />
+        <activity android:name=".ReceiptsActivity" />
+        <activity android:name=".ReceiptEditActivity" />
 
         <activity
             android:name=".TaskEditActivity"

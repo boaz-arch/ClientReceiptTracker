@@ -80,6 +80,12 @@
             android:layout_marginTop="10dp"
             android:text="@string/clients_title" />
 
+        <Button
+            android:id="@+id/btnReceipts"
+            style="@style/HomeMainButton"
+            android:layout_marginTop="10dp"
+            android:text="@string/receipts_title" />
+
         <!-- Shown only while a task timer is running -->
         <TextView
             android:id="@+id/tvTimer"

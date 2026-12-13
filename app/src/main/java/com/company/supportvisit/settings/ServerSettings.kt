@@ -14,6 +14,7 @@ object ServerSettings {
     private const val KEY_VISITS_CURSOR = "visits_cursor"
     private const val KEY_CLIENTS_CURSOR = "clients_cursor"
     private const val KEY_TASKS_CURSOR = "tasks_cursor"
+    private const val KEY_RECEIPTS_CURSOR = "receipts_cursor"
 
     /** Server base URL (no trailing slash), or null when the build has none. */
     fun serverUrl(@Suppress("UNUSED_PARAMETER") context: Context): String? =
@@ -30,6 +31,10 @@ object ServerSettings {
     fun tasksFullSyncAt(context: Context): Long = prefs(context).getLong("tasks_full_sync_at", 0L)
 
     fun setTasksFullSyncAt(context: Context, value: Long) = prefs(context).edit { putLong("tasks_full_sync_at", value) }
+
+    fun receiptsCursor(context: Context): Long = prefs(context).getLong(KEY_RECEIPTS_CURSOR, 0L)
+
+    fun setReceiptsCursor(context: Context, value: Long) = prefs(context).edit { putLong(KEY_RECEIPTS_CURSOR, value) }
 
     fun clientsCursor(context: Context): Long = prefs(context).getLong(KEY_CLIENTS_CURSOR, 0L)
 
