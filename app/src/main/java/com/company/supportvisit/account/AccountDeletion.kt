@@ -59,6 +59,7 @@ object AccountDeletion {
         withContext(Dispatchers.IO) { api.cancelDeletion() }
         ServerSettings.setVisitsCursor(context, 0)
         ServerSettings.setClientsCursor(context, 0)
+        ServerSettings.setReceiptsCursor(context, 0)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
         SyncScheduler.enqueue(context)
     }

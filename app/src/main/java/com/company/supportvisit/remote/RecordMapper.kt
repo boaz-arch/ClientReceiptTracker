@@ -1,6 +1,9 @@
 package com.company.supportvisit.remote
 
 import com.company.supportvisit.data.ClientEntity
+import com.company.supportvisit.data.ReceiptScope
+import com.company.supportvisit.data.ReceiptEntity
+import com.company.supportvisit.data.ReceiptCategory
 import com.company.supportvisit.data.JsonCodec
 import com.company.supportvisit.data.SyncStatus
 import com.company.supportvisit.data.TaskEntity
@@ -93,6 +96,45 @@ object RecordMapper {
             notes = json.optString("notes"),
             remoteDirty = false,
             updatedAt = json.optLong("updatedAt", 0L)
+        )
+    }
+
+    // Receipts: owner and photo path stay on the phone (the server knows who added it).
+    fun receiptToJson(r: ReceiptEntity, hasImage: Boolean): JSONObject = JSONObject()
+        .put("id", r.id)
+        .put("scope", r.scope.name)
+        .put("date", r.date)
+        .put("vendor", r.vendor)
+        .put("vendorTaxId", r.vendorTaxId)
+        .put("category", r.category.name)
+        .put("total", r.total)
+        .put("vat", r.vat)
+        .put("currency", r.currency)
+        .put("description", r.description)
+        .put("clientId", r.clientId ?: JSONObject.NULL)
+        .put("hasImage", hasImage)
+        .put("createdAt", r.createdAt)
+        .put("updatedAt", r.updatedAt)
+
+    fun jsonToReceipt(json: JSONObject): ReceiptEntity? {
+        val id = json.optString("id").ifBlank { return null }
+        val date = json.optString("date").ifBlank { return null }
+        return ReceiptEntity(
+            id = id,
+            scope = ReceiptScope.entries.firstOrNull { it.name == json.optString("scope") } ?: ReceiptScope.COMPANY,
+            date = date,
+            vendor = json.optString("vendor"),
+            vendorTaxId = json.optString("vendorTaxId"),
+            category = ReceiptCategory.entries.firstOrNull { it.name == json.optString("category") } ?: ReceiptCategory.OTHER,
+            total = json.optDouble("total", 0.0),
+            vat = json.optDouble("vat", 0.0),
+            currency = json.optString("currency", "ILS").ifBlank { "ILS" },
+            description = json.optString("description"),
+            clientId = json.optString("clientId").takeIf { it.isNotBlank() && it != "null" },
+            hasRemoteImage = json.optBoolean("hasImage", false),
+            createdAt = json.optLong("createdAt", 0L),
+            updatedAt = json.optLong("updatedAt", 0L),
+            remoteDirty = false
         )
     }
 

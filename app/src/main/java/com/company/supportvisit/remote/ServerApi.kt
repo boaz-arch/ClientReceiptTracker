@@ -219,6 +219,37 @@ class ServerApi(baseUrl: String, private val token: String) {
     }
 
     /** Downloads the company logo into [target]; false if there is none. */
+    // region Receipts (private to the person who added them)
+
+    fun receiptChanges(since: Long) = changes("receipts", since)
+
+    fun putReceipt(json: JSONObject) = put("receipts", json)
+
+    fun deleteReceipt(id: String) = send("DELETE", "$base/api/v1/receipts/${seg(id)}", null)
+
+    fun uploadReceiptImage(id: String, file: File) {
+        val request = Request.Builder()
+            .url("$base/api/v1/receipts/${seg(id)}/image")
+            .put(file.asRequestBody("image/jpeg".toMediaType()))
+            .build()
+        GraphHttp.execute(request, token)
+    }
+
+    /** Downloads a receipt's photo (from another phone). False when the server has none. */
+    fun downloadReceiptImage(id: String, target: File): Boolean {
+        val request = Request.Builder().url("$base/api/v1/receipts/${seg(id)}/image")
+            .header("Authorization", "Bearer $token").get().build()
+        return GraphHttp.client.newCall(request).execute().use { r ->
+            if (!r.isSuccessful) return@use false
+            target.parentFile?.mkdirs()
+            val temp = File(target.parentFile, target.name + ".part")
+            r.body?.byteStream()?.use { input -> temp.outputStream().use { input.copyTo(it) } }
+            temp.renameTo(target)
+        }
+    }
+
+    // endregion
+
     fun downloadLogo(target: File): Boolean {
         val request = Request.Builder().url("$base/api/v1/company/logo")
             .header("Authorization", "Bearer $token").get().build()

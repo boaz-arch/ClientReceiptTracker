@@ -8,8 +8,8 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 @Database(
-    entities = [VisitEntity::class, DraftEntity::class, ClientEntity::class, TaskEntity::class],
-    version = 5,
+    entities = [VisitEntity::class, DraftEntity::class, ClientEntity::class, TaskEntity::class, ReceiptEntity::class],
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         // v2: clients table; visit type, parts, photos, technician signature and server sync fields.
@@ -19,7 +19,9 @@ import androidx.room.TypeConverters
         // v4: tasks (to-do list).
         AutoMigration(from = 3, to = 4),
         // v5: time logged on tasks.
-        AutoMigration(from = 4, to = 5)
+        AutoMigration(from = 4, to = 5),
+        // v6: receipts (company and personal expenses).
+        AutoMigration(from = 5, to = 6)
     ]
 )
 @TypeConverters(Converters::class)
@@ -32,6 +34,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun clientDao(): ClientDao
 
     abstract fun taskDao(): TaskDao
+
+    abstract fun receiptDao(): ReceiptDao
 
     companion object {
         fun build(context: Context): AppDatabase =

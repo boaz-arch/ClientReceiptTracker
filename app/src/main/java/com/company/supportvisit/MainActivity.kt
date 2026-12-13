@@ -66,6 +66,7 @@ class MainActivity : AppCompatActivity() {
         binding.tvUnsent.setOnClickListener { startActivity(PastVisitsActivity.intent(this)) }
         binding.tvDraft.setOnClickListener { startActivity(Intent(this, NewVisitActivity::class.java)) }
         binding.btnClients.setOnClickListener { startActivity(Intent(this, ClientsActivity::class.java)) }
+        binding.btnReceipts.setOnClickListener { startActivity(ReceiptsActivity.intent(this)) }
         binding.btnMonthlyReports.setOnClickListener {
             PlanManager.runIfAllowed(this, Feature.BILLING) { startActivity(Intent(this, MonthlyReportActivity::class.java)) }
         }

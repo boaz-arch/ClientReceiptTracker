@@ -36,6 +36,13 @@ jobs:
           SUPPORT_SERVER_URL: ${{ secrets.SUPPORT_SERVER_URL }}
         run: ./gradlew --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 
+      - name: New Room schema files (commit these)
+        if: always()
+        run: |
+          git status --porcelain app/schemas | while read -r _ f; do
+            echo "::group::$f"; cat "$f"; echo; echo "::endgroup::"
+          done
+
       - name: Release build compiles (R8 + resource shrinking, unsigned)
         run: ./gradlew --no-daemon :app:assembleRelease
 

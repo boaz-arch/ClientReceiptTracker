@@ -17,7 +17,7 @@ object PhotoCompressor {
     private const val JPEG_QUALITY = 80
 
     /** Reads [uri], compresses it into [outputDir] and returns the new file (null if unreadable). */
-    fun compress(context: Context, uri: Uri, outputDir: File): File? {
+    fun compress(context: Context, uri: Uri, outputDir: File, maxSide: Int = MAX_SIDE): File? {
         val resolver = context.contentResolver
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -25,7 +25,7 @@ object PhotoCompressor {
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
         val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, MAX_SIDE)
+            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSide)
         }
         var bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
 
@@ -38,7 +38,7 @@ object PhotoCompressor {
             }
         } ?: 0f
 
-        bitmap = scaleDown(bitmap, MAX_SIDE)
+        bitmap = scaleDown(bitmap, maxSide)
         if (rotation != 0f) {
             val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(rotation) }, true)
             if (rotated !== bitmap) bitmap.recycle()
