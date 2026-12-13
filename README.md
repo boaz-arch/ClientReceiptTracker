@@ -11,6 +11,9 @@ built with the help of AI.
 - **Offline first:** everything is saved on the phone first and sent when there's a connection.
 - **Clients:** contacts, hourly rates and monthly support packages.
 - **Billing:** hours × rate, monthly client reports (PDF, CSV), invoice drafts in Green Invoice.
+- **Receipts:** scan a receipt (auto-crop, reads date, total, VAT and business number), company
+  and personal expenses kept apart, and a month or year report for the accountant (PDF, or ZIP with
+  CSV and photos). Private to the person who added them.
 - **Insights:** dashboard and charts by client, week, visit type and technician.
 - **Teams:** sign in with an emailed code, plus optional 2-step verification with Microsoft Authenticator
   (an admin can require it for everyone); companies with admin, manager and technician roles;

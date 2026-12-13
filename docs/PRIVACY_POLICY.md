@@ -33,6 +33,9 @@ people who use the app, we are the controller.
 - The client's signature and, optionally, the technician's signature.
 - Photos taken or attached during a visit.
 - The PDF reports and monthly reports generated from the above.
+- Receipts a user scans: the photo, date, store, business number, amounts, category and notes. Receipts
+  are visible only to the person who added them (not to managers or admins), and are deleted with
+  their account. The text is read on the phone; photos are not sent to any other service.
 - Tasks (to-do items) and company profile: name, logo, address, company/VAT number, email template.
 
 **Technical information (can be turned off in Settings → Privacy)**
@@ -140,6 +143,8 @@ Support Visit ("האפליקציה", "השירות") מסופק על ידי [ש�
 - חתימת הלקוח ולפי בחירה גם חתימת הטכנאי.
 - תמונות שצולמו או צורפו בביקור.
 - דוחות PDF ודוחות חודשיים שנוצרים מהמידע הזה.
+- קבלות שמשתמש סורק: התמונה, תאריך, חנות, ח.פ., סכומים, קטגוריה והערות. הקבלות גלויות רק למי שהוסיף אותן
+  (לא למנהלים או לאדמינים) ונמחקות יחד עם החשבון. הטקסט נקרא בטלפון; התמונות לא נשלחות לשירות אחר.
 - משימות, ופרופיל החברה: שם, לוגו, כתובת, ח.פ./עוסק, תבנית דוא"ל.
 
 **מידע טכני (אפשר לכבות בהגדרות ← פרטיות)**
